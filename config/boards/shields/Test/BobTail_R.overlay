@@ -1,29 +1,75 @@
 
 #include "BobTail.dtsi"
 #include <input/processors.dtsi>
+#include <behaviors/input_gestures_accel.dtsi>
 
 / {
+    scroll_inertia_v: scroll_inertia_v {
+        compatible = "zmk,input-processor-scroll-inertia";
+        #input-processor-cells = <0>;
+
+        axis = <1>;
+        layer = <5>;
+
+        gain = <400>;
+        blend = <600>;
+
+        start = <60>;
+        move = <90>;
+        release = <24>;
+
+        scale = <4>;
+        scale-div = <550>;
+
+        stop = <7>;
+        tick = <8>;
+    };
+
+    scroll_inertia_h: scroll_inertia_h {
+        compatible = "zmk,input-processor-scroll-inertia";
+        #input-processor-cells = <0>;
+
+        axis = <2>;
+        layer = <7>;
+
+        gain = <400>;
+        blend = <600>;
+
+        start = <60>;
+        move = <90>;
+        release = <24>;
+
+        scale = <4>;
+        scale-div = <550>;
+
+        stop = <7>;
+        tick = <8>;
+    };
+
     trackball_listener: trackball_listener {
         compatible = "zmk,input-listener";
         device = <&trackball>;
 
         /*
          * 通常のカーソル移動
-         * 加速度処理なし
          */
+        input-processors = <
+            &pointer_accel
+        >;
 
         /*
          * Layer 5
          * 縦スクロール
-         * 慣性処理なし
          */
         scroller_v {
             layers = <5>;
             process-next;
 
             input-processors = <
+                &pointer_accel
                 &zip_y_scaler (-1) 1
                 &zip_xy_to_scroll_mapper
+                &scroll_inertia_v
                 &zip_scroll_scaler 4 550
             >;
         };
@@ -31,18 +77,41 @@
         /*
          * Layer 7
          * 横スクロール
-         * 慣性処理なし
          */
         scroller_h {
             layers = <7>;
             process-next;
 
             input-processors = <
+                &pointer_accel
                 &zip_xy_to_scroll_mapper
+                &scroll_inertia_h
                 &zip_scroll_scaler 4 550
             >;
         };
     };
+};
+
+/*
+ * ポインター加速度
+ *
+ * 低速時: 0.7倍
+ * 高速時: 最大3倍
+ *
+ * 900 counts/sec から加速開始
+ * 7000 counts/sec で最大加速
+ */
+&pointer_accel {
+    input-type = <INPUT_EV_REL>;
+    track-remainders;
+
+    min-factor = <700>;
+    max-factor = <3000>;
+
+    speed-threshold = <900>;
+    speed-max = <7000>;
+
+    acceleration-exponent = <2>;
 };
 
 &default_transform {
